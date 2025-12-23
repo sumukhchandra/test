@@ -22,3 +22,5 @@ pymongo
 dnspython
 bcrypt
 pyttsx3
+PyQt5
+SpeechRecognition

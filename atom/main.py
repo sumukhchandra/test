@@ -12,25 +12,25 @@ sys.path.append(os.path.join(ROOT_DIR, 'agent'))
 try:
     from ai_core.brains.finalizer_brain import FinalizerBrain
 except ImportError as e:
-    print(f"⚠️  Finalizer Brain not found: {e}")
+    print(f"[WARNING] Finalizer Brain not found: {e}")
     FinalizerBrain = None
 
 try:
     from services.audio_service import AudioService
 except ImportError:
-    print("⚠️  Audio Service not found.")
+    print("[WARNING] Audio Service not found.")
     AudioService = None
 
 try:
     from services.tts_service import TTSService
 except ImportError:
-    print("⚠️  TTS Service not found.")
+    print("[WARNING] TTS Service not found.")
     TTSService = None
 
 try:
     from services.wake_word import WakeWordService
 except ImportError:
-    print("⚠️  Wake Word Service not found.")
+    print("[WARNING] Wake Word Service not found.")
     WakeWordService = None
 
 from ui.desktop.floating_icon import start_ui
@@ -69,6 +69,10 @@ def handle_voice_trigger(ui_callback_update_status, ui_callback_add_user_msg, ui
         return
 
     def listen_job():
+        # Pause Wake Word to release mic
+        if wake_word_service:
+            wake_word_service.pause()
+            
         ui_callback_update_status(True) # Set listening icon
         try:
             text, error = audio_service.listen_and_recognize()
@@ -84,6 +88,9 @@ def handle_voice_trigger(ui_callback_update_status, ui_callback_add_user_msg, ui
             print(f"Voice Error: {e}")
         finally:
             ui_callback_update_status(False) # Reset icon
+            # Resume Wake Word
+            if wake_word_service:
+                wake_word_service.resume()
 
     thread = threading.Thread(target=listen_job)
     thread.start()
@@ -106,7 +113,7 @@ if __name__ == "__main__":
     ERROR_ALREADY_EXISTS = 183
     
     if last_error == ERROR_ALREADY_EXISTS:
-        print("⚠️  Another instance of Atom is already running. Exiting.")
+        print("[WARNING] Another instance of Atom is already running. Exiting.")
         time.sleep(2) # Show message briefly if running in console
         sys.exit(0)
 
@@ -119,6 +126,11 @@ if __name__ == "__main__":
             lambda text: gui_ref.add_message("You", text),
             lambda text: gui_ref.add_message("Atom", text)
         )
+
+    # Start Wake Word Listener
+    if wake_word_service:
+        print("Starting Wake Word Service...")
+        wake_word_service.start_listening()
 
     # Launch the UI
     # Pass the wake service so the UI can connect the signal bridge

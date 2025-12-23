@@ -145,11 +145,17 @@ def start_agent():
         # Launch atom/main.py as a separate process
         atom_script = os.path.join(ROOT_DIR, 'atom', 'main.py')
         
+        # Use the specific venv python to ensure dependencies are found
+        venv_python = os.path.join(ROOT_DIR, '.venv', 'Scripts', 'python.exe')
+        if not os.path.exists(venv_python):
+             # Fallback if venv not found (though it should be here)
+             venv_python = sys.executable
+        
         # Redirect stdout/stderr to a log file for debugging
         log_file = open(os.path.join(ROOT_DIR, 'agent_debug.log'), 'w')
         
         AGENT_PROCESS = subprocess.Popen(
-            [sys.executable, atom_script], 
+            [venv_python, atom_script], 
             cwd=ROOT_DIR,
             stdout=log_file,
             stderr=subprocess.STDOUT

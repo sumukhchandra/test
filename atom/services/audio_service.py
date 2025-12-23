@@ -17,13 +17,15 @@ class AudioService:
         """
         try:
             with self.microphone as source:
-                print("Listening...")
+                print("DEBUG: Adjusting for ambient noise...")
+                self.recognizer.adjust_for_ambient_noise(source, duration=0.5)
+                print("DEBUG: Listening now...")
                 # Short timeout to not hang forever
                 audio = self.recognizer.listen(source, timeout=5, phrase_time_limit=10)
             
-            print("Processing audio...")
+            print("DEBUG: Audio captured. Recognizing...")
             text = self.recognizer.recognize_google(audio)
-            print(f"Recognized: {text}")
+            print(f"DEBUG: Recognized: {text}")
             return text, None
         
         except sr.WaitTimeoutError:

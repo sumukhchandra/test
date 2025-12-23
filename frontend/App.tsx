@@ -343,6 +343,8 @@ const App: React.FC = () => {
         onThemeChange={setTheme}
         currentThemeId={currentThemeId}
         onThemeIdChange={setCurrentThemeId}
+        isAgentRunning={isAgentRunning}
+        onToggleAgent={toggleAgent}
       />
     </div>
   );

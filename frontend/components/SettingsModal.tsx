@@ -9,6 +9,9 @@ interface SettingsModalProps {
     onThemeChange: (theme: 'light' | 'dark') => void;
     currentThemeId: ThemeId;
     onThemeIdChange: (id: ThemeId) => void;
+    // Agent Control
+    isAgentRunning: boolean;
+    onToggleAgent: () => void;
 }
 
 const SettingsModal: React.FC<SettingsModalProps> = ({
@@ -17,7 +20,9 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
     theme,
     onThemeChange,
     currentThemeId,
-    onThemeIdChange
+    onThemeIdChange,
+    isAgentRunning,
+    onToggleAgent
 }) => {
     const modalRef = useRef<HTMLDivElement>(null);
 
@@ -94,6 +99,27 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                                 <Moon className="w-5 h-5" />
                                 <span className="font-medium">Dark</span>
                                 {theme === 'dark' && <Check className="w-4 h-4 ml-auto text-brand-600 dark:text-brand-400" />}
+                            </button>
+                        </div>
+                    </section>
+
+                    {/* Agent Section */}
+                    <section>
+                        <h3 className="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-4">Desktop Agent</h3>
+                        <div className="flex items-center justify-between p-4 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
+                            <div>
+                                <h4 className="font-medium text-slate-900 dark:text-white">Floating Bubble</h4>
+                                <p className="text-sm text-slate-500 dark:text-slate-400">Show the AI agent overlay on your desktop</p>
+                            </div>
+                            <button
+                                onClick={onToggleAgent}
+                                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 ${isAgentRunning ? 'bg-brand-600' : 'bg-slate-200 dark:bg-slate-700'
+                                    }`}
+                            >
+                                <span
+                                    className={`${isAgentRunning ? 'translate-x-6' : 'translate-x-1'
+                                        } inline-block h-4 w-4 transform rounded-full bg-white transition-transform`}
+                                />
                             </button>
                         </div>
                     </section>

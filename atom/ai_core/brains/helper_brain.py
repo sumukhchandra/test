@@ -1,9 +1,19 @@
 import pyautogui
-import pytesseract
-import cv2
-import numpy as np
 import os
-from PIL import Image
+
+try:
+    import pytesseract
+    import cv2
+    import numpy as np
+    from PIL import Image
+    HAS_VISION = True
+except ImportError as e:
+    print(f"[Helper Brain] Vision libraries missing: {e}. Running in BLIND MODE.")
+    pytesseract = None
+    cv2 = None
+    np = None
+    Image = None
+    HAS_VISION = False
 
 # Ensure Tesseract path if needed (User's system specific, but usually in PATH or needs config)
 # If tesseract is not in path, we might need to search for it, but for MVP we assume PATH or simple setup.
@@ -16,6 +26,9 @@ class HelperBrain:
         self.setup_tesseract()
 
     def setup_tesseract(self):
+        if not HAS_VISION:
+            return
+
         # MVP: hardcode common path or assume PATH.
         # Check common paths
         common_paths = [
@@ -46,6 +59,9 @@ class HelperBrain:
             }
         """
         print("[Helper Brain] Capturing screen...")
+        if not HAS_VISION:
+            return {"text": "", "data": {}, "error": "Blind Mode (Missing Deps)"}
+
         try:
             screenshot = pyautogui.screenshot()
             # Convert to OpenCV format
@@ -72,6 +88,10 @@ class HelperBrain:
         if not screen_data:
             result = self.see()
             screen_data = result["data"]
+            
+        if not screen_data or 'text' not in screen_data:
+            print(f"[Helper Brain] No screen data available (Blind Mode). Cannot find '{target_text}'.")
+            return None
             
         target_lower = target_text.lower()
         n_boxes = len(screen_data['text'])
@@ -103,6 +123,10 @@ class HelperBrain:
         if not screen_data:
             result = self.see()
             screen_data = result["data"]
+            
+        if not screen_data or 'text' not in screen_data:
+            print(f"[Helper Brain] No screen data available (Blind Mode). Cannot find '{target_text}'.")
+            return None
             
         target_lower = target_text.lower()
         n_boxes = len(screen_data['text'])

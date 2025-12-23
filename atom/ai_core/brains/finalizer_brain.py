@@ -96,65 +96,168 @@ class FinalizerBrain:
                      print(f"[Finalizer] Result '{query}' not seen. Pressing Enter.")
                      final_actions.append({"action": "press", "key": "enter"})
             else:
-                return False, f"I couldn't find a Search or Find button."
+                # FALLBACK: Blind Search (Win Key + Type)
+                print(f"[Finalizer] Search Button NOT FOUND. Using Blind Strategy.")
+                final_actions.append({"action": "press", "keys": "win"})
+                final_actions.append({"action": "wait", "duration": 1.0})
+                final_actions.append({"action": "type", "text": query})
+                final_actions.append({"action": "wait", "duration": 1.5})
+                final_actions.append({"action": "press", "keys": "enter"})
 
-        elif action_data.get("action") == "send_message":
-            recipient = action_data.get("recipient")
-            message = action_data.get("message")
+
+
+        elif action_data.get("action") == "play_music":
+            app = action_data.get("app", "Spotify")
+            song = action_data.get("song", "")
             
-            # 1. Search for Recipient
-            candidates = ["search", "find", "meta ai"]
+            print(f"[Finalizer] Orchestrating Music: '{song}' on '{app}'")
+            
+            # 1. Open App
+            self.control.act({"action": "open_app", "app": app})
+            # Wait EXTRA long for heavy apps like Spotify
+            self.control.act({"action": "wait", "duration": 8.0}) 
+            
+            if not song:
+                return True, f"Opened {app}. Resuming music..."
+            
+            # 2. Search for the Song (Reuse Search Logic)
+            # Find "Search" button
+            candidates = ["search", "find"]
             coords = None
             for c in candidates:
                 coords = self.helper.find_text_on_screen(c)
                 if coords: break
             
+            # Fallback for Spotify specifically (Ctrl+L usually works or just typing if focused?)
+            # But let's stick to Vision -> Blind Fallback
             if coords:
-                print(f"[Finalizer] Orchestrating Visual Message to {recipient}")
-                # Part 1: Open Search & Type
+                final_actions.append({"action": "click_at", "x": coords[0], "y": coords[1]})
+            else:
+                # Blind Fallback: Ctrl+L (Spotify Search) or / (YouTube)
+                print("[Finalizer] Search button not found. Trying blind shortcuts.")
+                if "spotify" in app.lower():
+                    # Force focus? No easy way blindly.
+                    final_actions.append({"action": "wait", "duration": 1.0})
+                    final_actions.append({"action": "press", "keys": ["ctrl", "l"]})
+                    final_actions.append({"action": "wait", "duration": 1.0})
+                else:
+                    final_actions.append({"action": "press", "key": "/"}) # YouTube shortcut
+            
+            # Type Song
+            final_actions.append({"action": "wait", "duration": 0.5})
+            final_actions.append({"action": "type", "text": song})
+            final_actions.append({"action": "wait", "duration": 1.5})
+            
+            # Execute Phase 1 (Search)
+            self.control.act(final_actions)
+            final_actions = []
+            
+            # 3. Find Result & Click
+            print(f"[Finalizer] Looking for song '{song}'...")
+            matches = self.helper.find_all_text_on_screen(song)
+            target_coords = None
+            
+            if matches:
+                # Pick 2nd match if available (avoid search bar text)
+                if len(matches) > 1:
+                     target_coords = matches[1]
+                else:
+                     target_coords = matches[0]
+            
+            if target_coords:
+                 final_actions.append({"action": "click_at", "x": target_coords[0], "y": target_coords[1]})
+            else:
+                 # Fallback: Just Enter (might pick top result)
+                 print(f"[Finalizer] Song '{song}' visual match failed. Pressing Enter.")
+                 final_actions.append({"action": "press", "key": "enter"})
+
+        elif action_data.get("action") == "send_message":
+            recipient = action_data.get("recipient")
+            message = action_data.get("message")
+            app = action_data.get("app")
+            
+            
+            if app:
+                self.control.act({"action": "open_app", "app": app})
+                # Wait EXTRA long for WhatsApp to open and load chats
+                self.control.act({"action": "wait", "duration": 8.0})
+            
+            # 1. Search for Recipient
+            # If we just opened the app, we can use "Ctrl+F" (Blind Search) which is faster and reliable
+            # than looking for a search button visually.
+            if app:
+                print(f"[Finalizer] App '{app}' opened. Using Ctrl+F to search.")
                 part1 = [
-                    {"action": "click_at", "x": coords[0], "y": coords[1]},
-                    {"action": "wait", "duration": 0.5},
+                    {"action": "wait", "duration": 1.0}, # Stabilization wait
+                    {"action": "press", "keys": ["ctrl", "f"]}, # Focus Search
+                    {"action": "wait", "duration": 1.0},
                     {"action": "type", "text": recipient},
-                    {"action": "wait", "duration": 1.5}
+                    {"action": "wait", "duration": 3.0} # Wait for search results
                 ]
                 self.control.act(part1)
                 
-                # Part 2: Click Result (The "Option")
-                print(f"[Finalizer] Looking for contact '{recipient}'...")
-                matches = self.helper.find_all_text_on_screen(recipient)
-                res_coords = None
-                
-                if matches:
-                    if len(matches) > 1:
-                         res_coords = matches[1]
-                    else:
-                         res_coords = matches[0]
-                
+                # Part 2: Select Result (Blindly use Keyboard)
+                print(f"[Finalizer] Selecting result for '{recipient}' via Keyboard...")
                 part2 = []
-                if res_coords:
-                    part2.append({"action": "click_at", "x": res_coords[0], "y": res_coords[1]})
-                else:
-                    part2.append({"action": "press", "key": "enter"})
-                    
-                # Part 3: Type Message
-                part2.append({"action": "wait", "duration": 1.0})
-                part2.append({"action": "type", "text": message})
+                part2.append({"action": "press", "key": "down"}) 
+                part2.append({"action": "wait", "duration": 0.5})
                 part2.append({"action": "press", "key": "enter"})
                 
-                # Add to final_actions so it gets executed
+                # Part 3: Type Message
+                part2.append({"action": "wait", "duration": 2.0}) # Wait for chat to open
+                part2.append({"action": "type", "text": message})
+                part2.append({"action": "wait", "duration": 0.5})
+                part2.append({"action": "press", "key": "enter"})
+                
                 final_actions = part2
                 
             else:
-                 # Fallback: Try to find Recipient Name directly
-                 coords = self.helper.find_text_on_screen(recipient)
-                 if coords:
-                     final_actions.append({"action": "click_at", "x": coords[0], "y": coords[1]})
-                     final_actions.append({"action": "wait", "duration": 0.5})
-                     final_actions.append({"action": "type", "text": message})
-                     final_actions.append({"action": "press", "key": "enter"})
-                 else:
-                     return False, f"I couldn't find a way to message '{recipient}'."
+                # OLD LOGIC (Global Search or Unknown State)
+                candidates = ["search", "find", "meta ai"]
+                coords = None
+                for c in candidates:
+                    coords = self.helper.find_text_on_screen(c)
+                    if coords: break
+                
+                if coords:
+                    print(f"[Finalizer] Orchestrating Visual Message to {recipient}")
+                    part1 = [
+                        {"action": "click_at", "x": coords[0], "y": coords[1]},
+                        {"action": "wait", "duration": 0.5},
+                        {"action": "type", "text": recipient},
+                        {"action": "wait", "duration": 1.5}
+                    ]
+                    self.control.act(part1)
+                    
+                    # Part 2: Select Result (Blindly use Keyboard)
+                    print(f"[Finalizer] Selecting result for '{recipient}' via Keyboard...")
+                    part2 = []
+                    part2.append({"action": "press", "key": "down"}) 
+                    part2.append({"action": "wait", "duration": 0.5})
+                    part2.append({"action": "press", "key": "enter"})
+                    
+                     # Part 3: Type Message
+                    part2.append({"action": "wait", "duration": 1.5})
+                    part2.append({"action": "type", "text": message})
+                    part2.append({"action": "press", "key": "enter"})
+                    
+                    final_actions = part2
+                else:
+                    # Fallback: Try to find Recipient Name directly (if contact is already visible)
+                    coords = self.helper.find_text_on_screen(recipient)
+                    if coords:
+                        final_actions.append({"action": "press", "key": "enter"})
+                    else:
+                        # Blind Fallback: Windows Search -> Type Name -> Enter -> Type Message
+                        print(f"[Finalizer] Vision failed for '{recipient}'. Using Blind Windows Search.")
+                        final_actions.append({"action": "press", "key": "win"})
+                        final_actions.append({"action": "wait", "duration": 0.5})
+                        final_actions.append({"action": "type", "text": recipient})
+                        final_actions.append({"action": "wait", "duration": 1.5})
+                        final_actions.append({"action": "press", "key": "enter"})
+                        final_actions.append({"action": "wait", "duration": 2.0}) # Wait for chat/app
+                        final_actions.append({"action": "type", "text": message})
+                        final_actions.append({"action": "press", "key": "enter"})
 
         else:
             # Standard "Blind" Actions (Open App, Type, etc.)

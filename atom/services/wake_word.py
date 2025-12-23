@@ -9,6 +9,7 @@ class WakeWordService:
         self.recognizer = sr.Recognizer()
         self.microphone = sr.Microphone()
         self.running = False
+        self.paused = False
         self._setup_mic()
 
     def _setup_mic(self):
@@ -25,9 +26,18 @@ class WakeWordService:
     def stop_listening(self):
         self.running = False
 
+    def pause(self):
+        self.paused = True
+    
+    def resume(self):
+        self.paused = False
+
     def _listen_loop(self):
         print(f"Waiting for wake word: '{self.wake_word}'...")
         while self.running:
+            if self.paused:
+                time.sleep(0.5)
+                continue
             try:
                 with self.microphone as source:
                     # Short timeout for listening to keep loop responsive

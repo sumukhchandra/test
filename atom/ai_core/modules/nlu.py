@@ -32,21 +32,21 @@ class Intent:
         """Helper to generate the specific verbose instruction format."""
         # Clean Universal Plan (Relies on platform_open_app in Executor)
         if action_type == "play":
-            action_desc = f"navigate to search bar then typr {target} then click on the song then play the song"
+            action_desc = f"navigate to search bar then type {target} then click on the song then play the song"
         elif action_type == "message":
-            action_desc = f"navigate to search bar then typr {target} then click on {target} then click on message bar then typr {secondary_target} then click on send"
+            action_desc = f"navigate to search bar then type {target} then click on {target} then click on message bar then type {secondary_target} then click on send"
         elif action_type == "search":
-             action_desc = f"navigate to search bar then typr {target} then click on search"
+             action_desc = f"navigate to search bar then type {target} then click on search"
         elif action_type == "call":
-            action_desc = f"navigate to search bar then typr {target} then click on {target} then click call"
+            action_desc = f"navigate to search bar then type {target} then click on {target} then click call"
         elif action_type == "video_call":
-            action_desc = f"navigate to search bar then typr {target} then click on {target} then click on video call"
+            action_desc = f"navigate to search bar then type {target} then click on {target} then click on video call"
         elif action_type == "order":
-            action_desc = f"navigate to search bar then typr {target} then click on {target} then click order"
+            action_desc = f"navigate to search bar then type {target} then click on {target} then click order"
         elif action_type == "pay":
-            action_desc = f"navigate to search bar then typr {target} then click on {target} then click pay then typr {secondary_target} then click pay"
+            action_desc = f"navigate to search bar then type {target} then click on {target} then click pay then type {secondary_target} then click pay"
         elif action_type == "navigate":
-            action_desc = f"navigate to search bar then typr {target} then click on {target} then start navigation"
+            action_desc = f"navigate to search bar then type {target} then click on {target} then start navigation"
         elif action_type == "open":
             action_desc = "" # Just open
         else:
@@ -353,8 +353,8 @@ class ProductivityIntent(Intent):
         
     def get_note_instruction(self, app, text):
         save_step = " then save it"
-        win = f"if it is windows click windows buttion then search for {app} then open it then typr {text}{save_step}"
-        mac = f"it it is mack click Command-Spacebar buttion then search for {app} then open it then typr {text}{save_step}"
+        win = f"if it is windows click windows buttion then search for {app} then open it then type {text}{save_step}"
+        mac = f"it it is mack click Command-Spacebar buttion then search for {app} then open it then type {text}{save_step}"
         return f"{win}/ {mac}"
 
 class ScreenActionIntent(Intent):
@@ -427,7 +427,7 @@ class GenericActionIntent(Intent):
         # If user says "type hello", we just type it. No "open notepad" needed.
         if text.startswith("type "):
             content = text[5:].strip()
-            return f"typr {content}", {"action": "type", "text": content}
+            return f"type {content}", {"action": "type", "text": content}
 
         # Open App
         if text.startswith("open ") or text.startswith("run "):
@@ -461,7 +461,7 @@ class GenericActionIntent(Intent):
         # Optimized for speed
         if action_type == "search" and app == "Browser":
              # Browser Search: New Tab -> Type -> Enter
-             return f"press ctrl+t then typr {target} then press enter"
+             return f"press ctrl+t then type {target} then press enter"
              
         win = f"if it is windows click windows buttion then search for {target} then open it"
         mac = f"it it is mack click Command-Spacebar buttion then search for {target} then open it"

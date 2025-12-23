@@ -44,18 +44,18 @@ class ControlBrain:
             pyautogui.write(app)
             time.sleep(0.5)
             pyautogui.press("enter")
-            # Wait for app to open
-            time.sleep(2.0)
+            # Wait for app to open - INCREASED for reliability
+            time.sleep(5.0)
             
         elif kind == "type":
             text = action.get("text")
             pyautogui.write(text, interval=0.05)
             
         elif kind == "press":
-            keys = action.get("keys") # e.g. "enter" or ["ctrl", "t"]
+            keys = action.get("keys") or action.get("key")
             if isinstance(keys, list):
                 pyautogui.hotkey(*keys)
-            else:
+            elif keys:
                 pyautogui.press(keys)
                 
         elif kind == "click_at":

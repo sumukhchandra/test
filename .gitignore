@@ -9,3 +9,5 @@ dist/
 .agent/
 agent/vosk-small-en-us-0.15.zip
 backend/Models/
+backend/venv_win/
+venv_win/
